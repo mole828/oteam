@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { Agent, User } from '@oteam/shared';
 import { BrandSplash } from '@/components/brand/brand-splash';
 import { ChatPanel } from '@/components/chat/chat-panel';
+import { AGENTS_UPDATED_EVENT } from '@/lib/agent-logo';
 import { api } from '@/lib/api';
 import { clearToken, getToken } from '@/lib/auth';
 import { useI18n } from '@/i18n';
@@ -69,6 +70,14 @@ export function ChatPage({
       })
       .catch(() => router.replace('/login'))
       .finally(() => setLoaded(true));
+
+    const onAgentsUpdated = () => {
+      void api.agents().then(setAgents).catch(() => {});
+    };
+    window.addEventListener(AGENTS_UPDATED_EVENT, onAgentsUpdated);
+    return () => {
+      window.removeEventListener(AGENTS_UPDATED_EVENT, onAgentsUpdated);
+    };
   }, [router]);
 
   const ready = loaded && minElapsed;

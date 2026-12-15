@@ -8,6 +8,7 @@ import type {
 } from '../agents/adapters/agent-adapter';
 import { AgentGateway } from '../agents/gateway/agent-gateway';
 import { sanitizeAgentConfig } from '../agents/agent-config';
+import { parseAcpModelSelection } from '../agents/adapters/acp/acp.adapter';
 import { clampPermission, maxPermissionFromEnv } from '../agents/permission-policy';
 import { canonicalUserHome, verifyRootInside } from '../common/safe-path';
 import { getUserHome } from '../config/paths';
@@ -130,6 +131,16 @@ export class ChatService {
 
       const model = await this.resolveModel(dto.model);
       usageSelection = selectionSnapshot(model);
+      if (!usageSelection && agent.adapter === 'acp') {
+        const parsedAcp = parseAcpModelSelection(dto.model);
+        const acpModelId = parsedAcp?.modelId || agent.slug;
+        usageSelection = {
+          providerKey: `acp:${agent.slug}`,
+          providerName: agent.name,
+          modelId: acpModelId,
+          modelName: acpModelId,
+        };
+      }
 
       let skills: ResolvedSkill[] = [];
       try {
@@ -228,6 +239,7 @@ export class ChatService {
         history: dto.history ?? [],
         config,
         model,
+        requestedModel: dto.model,
         permission,
         skills: skills.map((skill) => ({ ...skill })),
         knowledge,

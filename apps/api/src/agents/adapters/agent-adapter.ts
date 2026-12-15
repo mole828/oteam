@@ -53,6 +53,8 @@ export interface AgentRunContext {
   history: { role: string; content: string }[];
   config: Record<string, unknown>;
   model?: AgentModelSelection;
+  /** Raw model identifier requested by the client (used by ACP adapters). */
+  requestedModel?: string;
   /** Permission chosen in the composer for this turn (already clamped). */
   permission?: PermissionMode;
   /** Skills enabled for this turn (composer picks, presets, global publishes). */

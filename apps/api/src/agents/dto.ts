@@ -20,7 +20,7 @@ export class CreateAgentDto {
   @IsString()
   description?: string;
 
-  @IsIn(['pi', 'cli'])
+  @IsIn(['pi', 'cli', 'acp'])
   adapter!: string;
 
   @IsOptional()
@@ -30,4 +30,29 @@ export class CreateAgentDto {
   @IsOptional()
   @IsBoolean()
   enabled?: boolean;
+}
+
+export class UpdateAgentDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(128)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsObject()
+  config?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+}
+
+export class StartAcpLoginDto {
+  @IsOptional()
+  @IsIn(['host', 'user'])
+  authScope?: 'host' | 'user';
 }

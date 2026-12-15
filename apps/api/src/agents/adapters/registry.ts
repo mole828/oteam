@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { I18nService } from '../../i18n/i18n.service';
 import type { AgentAdapter } from './agent-adapter';
+import { AcpAdapter } from './acp/acp.adapter';
 import { CliAdapter } from './cli.adapter';
 import { PiAdapter } from './pi/pi.adapter';
 import { PiSdkClient } from './pi/pi-sdk.client';
@@ -14,6 +15,7 @@ export class AgentAdapterRegistry {
     this.i18n = i18n;
     this.register(new CliAdapter(i18n.t));
     this.register(new PiAdapter(new PiSdkClient(), i18n.t));
+    this.register(new AcpAdapter(i18n.t));
   }
 
   register(adapter: AgentAdapter): void {

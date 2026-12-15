@@ -1,4 +1,9 @@
 import type {
+  AcpAuthScope,
+  AcpLoginSession,
+  AcpModelsResponse,
+  AcpPresetId,
+  AcpPresetStatus,
   Agent,
   AuthResponse,
   Conversation,
@@ -288,6 +293,44 @@ export const api = {
   mcpMarketCategories: () =>
     request<McpMarketCategoryListResponse>('/mcp/market/categories'),
   agents: () => request<Agent[]>('/agents'),
+  createAgent: (data: {
+    slug: string;
+    name: string;
+    description?: string;
+    adapter: 'acp' | 'pi' | 'cli';
+    config?: Record<string, unknown>;
+    enabled?: boolean;
+  }) =>
+    request<Agent>('/agents', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  updateAgent: (
+    id: string,
+    data: { name?: string; description?: string; enabled?: boolean; config?: Record<string, unknown> },
+  ) =>
+    request<Agent>(`/agents/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+  deleteAgent: (id: string) =>
+    request<{ deleted: boolean }>(`/agents/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  acpStatus: () => request<AcpPresetStatus[]>('/agents/acp/status'),
+  acpModels: (agentId: string) =>
+    request<AcpModelsResponse>(`/agents/${encodeURIComponent(agentId)}/acp/models`),
+  startAcpLogin: (presetId: AcpPresetId, authScope: AcpAuthScope) =>
+    request<AcpLoginSession>(`/agents/acp/${encodeURIComponent(presetId)}/login`, {
+      method: 'POST',
+      body: JSON.stringify({ authScope }),
+    }),
+  getAcpLogin: (sessionId: string) =>
+    request<AcpLoginSession>(`/agents/acp/login/${encodeURIComponent(sessionId)}`),
+  cancelAcpLogin: (sessionId: string) =>
+    request<{ cancelled: boolean }>(`/agents/acp/login/${encodeURIComponent(sessionId)}`, {
+      method: 'DELETE',
+    }),
   createConversation: (data: {
     agentId?: string;
     title?: string;
