@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sanitizeAgentConfig, hasAllowedAcpConfig } from '../src/agents/agent-config.ts';
 import { AcpRpcClient } from '../src/agents/adapters/acp/acp-client.ts';
-import { buildAcpEnv } from '../src/agents/adapters/acp/acp.adapter.ts';
+import { buildAcpEnv, extractAcpUsage } from '../src/agents/adapters/acp/acp.adapter.ts';
 
 test('sanitizeAgentConfig validates acp presets, commands, authScope and strips unsafe keys', () => {
   const clean = sanitizeAgentConfig('acp', {
@@ -65,6 +65,34 @@ test('buildAcpEnv strips server secrets in host scope and isolates HOME in user 
     if (prevDb === undefined) delete process.env.DATABASE_URL;
     else process.env.DATABASE_URL = prevDb;
   }
+});
+
+test('extractAcpUsage parses standard and snake_case ACP usage payloads', () => {
+  const parsed = extractAcpUsage({
+    inputTokens: 9193,
+    outputTokens: 17,
+    cachedReadTokens: 120,
+    totalTokens: 9330,
+  });
+  assert.deepEqual(parsed, {
+    inputTokens: 9193,
+    outputTokens: 17,
+    cacheReadTokens: 120,
+    totalTokens: 9330,
+  });
+
+  const snake = extractAcpUsage({
+    input_tokens: 100,
+    output_tokens: 50,
+  });
+  assert.deepEqual(snake, {
+    inputTokens: 100,
+    outputTokens: 50,
+    totalTokens: 150,
+  });
+
+  assert.equal(extractAcpUsage({ totalTokens: 0 }), null);
+  assert.equal(extractAcpUsage(null), null);
 });
 
 test('AcpRpcClient completes initialize, session/new, session/prompt, notifications and permission request', async () => {

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { basename, dirname } from 'node:path';
-import type { AcpAuthScope, ChatStreamEvent } from '@oteam/shared';
+import type { AcpAuthScope, ChatStreamEvent, TokenUsage } from '@oteam/shared';
 import type { TranslateFn } from '../../../i18n/messages';
 import { approvalRegistry } from '../../../chat/approval-registry';
 import { DEFAULT_PERMISSION } from '../../permission-policy';
@@ -68,7 +68,7 @@ interface ParsedAcpModelSelection {
   thoughtValue?: string;
 }
 
-function parseAcpModelSelection(raw?: string): ParsedAcpModelSelection | undefined {
+export function parseAcpModelSelection(raw?: string): ParsedAcpModelSelection | undefined {
   if (!raw) return undefined;
   let trimmed = raw.trim();
   if (!trimmed) return undefined;
@@ -158,6 +158,39 @@ export function buildAcpEnv(
   env.LANG = process.env.LANG || 'C.UTF-8';
   env.TERM = 'dumb';
   return env;
+}
+
+/** Parse ACP `usage` objects (from `session/prompt` result or `usage_update`). */
+export function extractAcpUsage(raw: unknown): TokenUsage | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const num = (...keys: string[]): number => {
+    for (const k of keys) {
+      const v = obj[k];
+      if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+        return Math.floor(v);
+      }
+    }
+    return 0;
+  };
+  const inputTokens = num('inputTokens', 'input_tokens', 'promptTokens', 'prompt_tokens');
+  const outputTokens = num('outputTokens', 'output_tokens', 'completionTokens', 'completion_tokens');
+  const cacheReadTokens = num(
+    'cachedReadTokens',
+    'cacheReadTokens',
+    'cached_read_tokens',
+    'cache_read_tokens',
+    'cacheReadInputTokens',
+  );
+  const totalTokens =
+    num('totalTokens', 'total_tokens') || inputTokens + outputTokens + cacheReadTokens;
+  if (totalTokens <= 0) return null;
+  return {
+    inputTokens,
+    outputTokens,
+    ...(cacheReadTokens > 0 ? { cacheReadTokens } : {}),
+    totalTokens,
+  };
 }
 
 function extractTextFromContent(content: unknown): string {
@@ -285,6 +318,7 @@ export class AcpAdapter implements AgentAdapter {
     const toolNames = new Map<string, string>();
     const toolStartedAt = new Map<string, number>();
     const pendingApprovals = new Set<string>();
+    let lastUsage: TokenUsage | null = null;
     let sessionId = '';
 
     const client = new AcpRpcClient({
@@ -320,6 +354,16 @@ export class AcpAdapter implements AgentAdapter {
             name,
             args: update.rawInput ?? update.locations ?? {},
           });
+          return;
+        }
+
+        if (updateType === 'usage_update') {
+          const meta = update._meta as Record<string, unknown> | undefined;
+          const agyMeta = meta?.antigravity as Record<string, unknown> | undefined;
+          const parsed =
+            extractAcpUsage(update.usage) ??
+            extractAcpUsage(agyMeta?.turnUsage);
+          if (parsed) lastUsage = parsed;
           return;
         }
 
@@ -470,10 +514,15 @@ export class AcpAdapter implements AgentAdapter {
         }
 
         const promptText = buildPromptText(context);
-        await client.request('session/prompt', {
+        const promptResult = (await client.request('session/prompt', {
           sessionId,
           prompt: [{ type: 'text', text: promptText }],
-        });
+        })) as Record<string, unknown> | undefined;
+
+        const finalUsage = extractAcpUsage(promptResult?.usage) ?? lastUsage;
+        if (finalUsage && !context.signal?.aborted) {
+          queue.push({ type: 'usage', usage: finalUsage });
+        }
 
         if (!context.signal?.aborted) {
           queue.push({ type: 'done', messageId: '' });
