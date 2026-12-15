@@ -80,6 +80,49 @@ function ToggleSwitch({
   );
 }
 
+const THINKING_LEVEL_REGEX = /\s*\((Minimal|Low|Medium|High|XHigh|Extra|Max)\)\s*$/i;
+const LEVEL_ORDER = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'extra', 'max'];
+
+interface MergedModelGroup {
+  key: string;
+  baseName: string;
+  modelIds: string[];
+  levels: string[];
+}
+
+function groupDiscoveredModels(models: AcpModelOption[]): MergedModelGroup[] {
+  const map = new Map<string, MergedModelGroup>();
+  for (const m of models) {
+    const match = THINKING_LEVEL_REGEX.exec(m.name.trim());
+    const baseName = match ? m.name.slice(0, match.index).trim() : m.name.trim();
+    const level = match ? match[1] : null;
+    const key = match ? `base::${baseName}` : `id::${m.modelId}`;
+    const existing = map.get(key);
+    if (existing) {
+      existing.modelIds.push(m.modelId);
+      if (level && !existing.levels.includes(level)) {
+        existing.levels.push(level);
+      }
+    } else {
+      map.set(key, {
+        key,
+        baseName,
+        modelIds: [m.modelId],
+        levels: level ? [level] : [],
+      });
+    }
+  }
+  const result = Array.from(map.values());
+  for (const g of result) {
+    g.levels.sort((a, b) => {
+      const ia = LEVEL_ORDER.indexOf(a.toLowerCase());
+      const ib = LEVEL_ORDER.indexOf(b.toLowerCase());
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+  }
+  return result;
+}
+
 function slugifyName(name: string): string {
   const base = name
     .toLowerCase()
@@ -168,12 +211,15 @@ export function AcpSection({ user }: { user: User | null }) {
     }
   };
 
-  const toggleAllowedModel = (modelId: string) => {
-    setEditAllowedModels((prev) =>
-      prev.includes(modelId)
-        ? prev.filter((id) => id !== modelId)
-        : [...prev, modelId],
-    );
+  const toggleAllowedModelGroup = (modelIds: string[]) => {
+    setEditAllowedModels((prev) => {
+      const allSelected = modelIds.every((id) => prev.includes(id));
+      if (allSelected) {
+        const removeSet = new Set(modelIds);
+        return prev.filter((id) => !removeSet.has(id));
+      }
+      return Array.from(new Set([...prev, ...modelIds]));
+    });
   };
 
   const stopPolling = () => {
@@ -720,23 +766,27 @@ export function AcpSection({ user }: { user: User | null }) {
                       </div>
 
                       {discoveredModels.length > 0 ? (
-                        <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border bg-muted/15 p-2">
-                          {discoveredModels.map((m) => {
-                            const checked = editAllowedModels.includes(m.modelId);
+                        <div className="max-h-44 space-y-1 overflow-y-auto rounded-xl border bg-muted/15 p-2">
+                          {groupDiscoveredModels(discoveredModels).map((group) => {
+                            const checked = group.modelIds.some((id) =>
+                              editAllowedModels.includes(id),
+                            );
                             return (
                               <label
-                                key={m.modelId}
+                                key={group.key}
                                 className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-xs hover:bg-accent/60"
                               >
                                 <input
                                   type="checkbox"
                                   checked={checked}
-                                  onChange={() => toggleAllowedModel(m.modelId)}
-                                  className="size-3.5 rounded accent-primary"
+                                  onChange={() => toggleAllowedModelGroup(group.modelIds)}
+                                  className="size-3.5 shrink-0 rounded accent-primary"
                                 />
-                                <span className="truncate font-medium">{m.name}</span>
+                                <span className="truncate font-medium">{group.baseName}</span>
                                 <span className="ml-auto truncate font-mono text-[10px] text-muted-foreground">
-                                  {m.modelId}
+                                  {group.levels.length > 0
+                                    ? group.levels.join(' / ')
+                                    : group.modelIds[0]}
                                 </span>
                               </label>
                             );
@@ -752,7 +802,7 @@ export function AcpSection({ user }: { user: User | null }) {
                               {id}
                               <button
                                 type="button"
-                                onClick={() => toggleAllowedModel(id)}
+                                onClick={() => toggleAllowedModelGroup([id])}
                                 className="cursor-pointer text-muted-foreground hover:text-foreground"
                               >
                                 <X className="size-3" />
