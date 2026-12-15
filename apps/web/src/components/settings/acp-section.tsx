@@ -67,13 +67,13 @@ function ToggleSwitch({
       }}
       className={cn(
         'relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-        checked ? 'bg-primary' : 'bg-muted-foreground/30',
+        checked ? 'bg-[#4176E6] dark:bg-[#5B8DEF]' : 'bg-muted-foreground/30',
       )}
     >
       <span
         className={cn(
           'inline-block size-3.5 rounded-full bg-white shadow-sm transition-transform',
-          checked ? 'translate-x-4.5' : 'translate-x-1',
+          checked ? 'translate-x-[18px]' : 'translate-x-[3px]',
         )}
       />
     </button>
@@ -693,12 +693,12 @@ export function AcpSection({ user }: { user: User | null }) {
                             {t('settings.acp.allowedModelsHint')}
                           </div>
                         </div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-1.5">
                           {editAllowedModels.length > 0 ? (
                             <button
                               type="button"
                               onClick={() => setEditAllowedModels([])}
-                              className="cursor-pointer rounded-md border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+                              className="shrink-0 cursor-pointer whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
                             >
                               {t('settings.acp.allowAllModels')}
                             </button>
@@ -707,7 +707,7 @@ export function AcpSection({ user }: { user: User | null }) {
                             type="button"
                             disabled={loadingModels || !selected.installed}
                             onClick={() => void handleFetchModels(selected.agentId!)}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] hover:bg-accent disabled:opacity-50"
+                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] hover:bg-accent disabled:opacity-50"
                           >
                             {loadingModels ? (
                               <Loader2 className="size-3 animate-spin" />
