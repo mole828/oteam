@@ -65,6 +65,13 @@ Both servers bind `0.0.0.0`, so other devices on the same LAN can open `http://<
 - Ships with three agents: pi (Pi SDK), codex and opencode (CLI). The `AgentGateway` and `AgentAdapter` contract make further integrations pluggable.
 - Every teammate chats with the agent of their choice; conversations and files are isolated per user.
 
+### ACP Agents (Beta)
+
+- Connect local subscription-backed coding agents over the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/) without configuring separate API keys.
+- Ships with built-in presets for **Antigravity (`agy`)**, **Claude Code**, and **Codex** (disabled by default — enable and manage them in **Settings → ACP Agents**), plus support for adding custom local ACP CLIs (such as QoderCN, OpenCode, or Goose).
+- Supports external CLI sign-in, host or per-user credential scoping, dynamic model & thinking-level discovery in the unified composer picker, and tool-permission approval.
+- *Beta note:* ACP agents currently run as host subprocesses (outside the `bwrap`/Docker tool sandbox) and are recommended for local or trusted-team deployments.
+
 ### Unified Configuration, Team Sharing
 
 - Admins configure OpenAI-compatible model providers once — API keys stay on the server, and members use the models without seeing them.

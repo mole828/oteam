@@ -65,6 +65,13 @@ pnpm dev
 - 内置三种 Agent：pi（Pi SDK）、codex 与 opencode（CLI）。`AgentGateway` 与 `AgentAdapter` 接口让更多接入方式可插拔扩展。
 - 每位同事用自己的 Agent 对话；会话与文件按用户隔离。
 
+### ACP 智能体（Beta）
+
+- 通过 [Agent Client Protocol (ACP)](https://agentclientprotocol.com/) 接入本机外部编码智能体，直接复用已有订阅登录态，无需单独配置 API Key。
+- 内置 **Antigravity (`agy`)**、**Claude Code** 与 **Codex** 三个预设（默认关闭，需管理员在 **设置 → ACP 智能体** 中手动开启），并支持自定义添加本地 ACP CLI（如 QoderCN、OpenCode、Goose 等）。
+- 支持外部 CLI 登录授权、凭据作用域切换（复用本机 / 按用户隔离）、统一三栏选择器中动态发现模型与思考深度（Thinking Level / Reasoning Effort），以及工具权限审批。
+- *Beta 说明*：ACP 智能体目前以宿主机本地子进程方式运行（尚未套用 `bwrap`/Docker 工具沙箱），建议用于本机或可信内网团队场景。
+
 ### 统一配置，团队共享
 
 - 管理员统一配置 OpenAI 兼容的模型供应商，API 密钥留在服务端，成员直接使用模型而看不到密钥。
