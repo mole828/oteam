@@ -66,6 +66,7 @@ import { UsageEmbedded } from '@/components/usage/usage-embedded';
 import { parseSkillsPath, type EmbeddedSkillsRoute } from '@/components/skills/skills-route';
 import { McpEmbedded } from '@/components/mcp/mcp-embedded';
 import { parseMcpPath, type EmbeddedMcpRoute } from '@/components/mcp/mcp-route';
+import { AGENTS_UPDATED_EVENT } from '@/lib/agent-logo';
 import { api } from '@/lib/api';
 import { MODELS_UPDATED_EVENT } from '@/lib/model-events';
 import { SKILLS_UPDATED_EVENT } from '@/lib/skill-events';
@@ -2256,6 +2257,16 @@ export function ChatPanel({
   const enabledAgents = useMemo(() => agents.filter((agent) => agent.enabled), [agents]);
   const selectedAgent = agents.find((agent) => agent.id === agentId);
   const isAcpAgent = selectedAgent?.adapter === 'acp';
+
+  useEffect(() => {
+    const onAgentsUpdated = () => {
+      setAcpModelsByAgent({});
+    };
+    window.addEventListener(AGENTS_UPDATED_EVENT, onAgentsUpdated);
+    return () => {
+      window.removeEventListener(AGENTS_UPDATED_EVENT, onAgentsUpdated);
+    };
+  }, []);
 
   useEffect(() => {
     const acpAgents = enabledAgents.filter((a) => a.adapter === 'acp');

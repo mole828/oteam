@@ -1,7 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AcpAuthScope, AcpLoginSession, AcpPresetStatus, User } from '@oteam/shared';
+import type {
+  AcpAuthScope,
+  AcpLoginSession,
+  AcpModelOption,
+  AcpPresetStatus,
+  User,
+} from '@oteam/shared';
 import {
   CheckCircle2,
   ExternalLink,
@@ -97,6 +103,9 @@ export function AcpSection({ user }: { user: User | null }) {
   const [editCommand, setEditCommand] = useState('');
   const [editArgs, setEditArgs] = useState<string[]>([]);
   const [editScope, setEditScope] = useState<AcpAuthScope>('host');
+  const [editAllowedModels, setEditAllowedModels] = useState<string[]>([]);
+  const [discoveredModels, setDiscoveredModels] = useState<AcpModelOption[]>([]);
+  const [loadingModels, setLoadingModels] = useState(false);
 
   // New custom ACP form state
   const [newName, setNewName] = useState('');
@@ -142,7 +151,30 @@ export function AcpSection({ user }: { user: User | null }) {
     setEditCommand(selected.command);
     setEditArgs(selected.args.length > 0 ? [...selected.args] : []);
     setEditScope(selected.authScope);
+    setEditAllowedModels(selected.allowedModels ? [...selected.allowedModels] : []);
+    setDiscoveredModels([]);
   }, [selected]);
+
+  const handleFetchModels = async (agentId: string) => {
+    setLoadingModels(true);
+    setError('');
+    try {
+      const res = await api.acpModels(agentId, true);
+      setDiscoveredModels(res.models);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setLoadingModels(false);
+    }
+  };
+
+  const toggleAllowedModel = (modelId: string) => {
+    setEditAllowedModels((prev) =>
+      prev.includes(modelId)
+        ? prev.filter((id) => id !== modelId)
+        : [...prev, modelId],
+    );
+  };
 
   const stopPolling = () => {
     if (pollRef.current) {
@@ -177,6 +209,7 @@ export function AcpSection({ user }: { user: User | null }) {
           ...(selected.presetId ? { preset: selected.presetId } : {}),
           command: editCommand.trim(),
           args: editArgs.map((a) => a.trim()).filter(Boolean),
+          allowedModels: editAllowedModels,
           authScope: editScope,
         },
       });
@@ -649,6 +682,85 @@ export function AcpSection({ user }: { user: User | null }) {
                           </div>
                         ))}
                       </div>
+                    </div>
+
+                    {/* Allowed models allowlist */}
+                    <div className="space-y-2 border-t pt-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-medium">{t('settings.acp.allowedModels')}</div>
+                          <div className="text-[11px] text-muted-foreground">
+                            {t('settings.acp.allowedModelsHint')}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {editAllowedModels.length > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => setEditAllowedModels([])}
+                              className="cursor-pointer rounded-md border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+                            >
+                              {t('settings.acp.allowAllModels')}
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            disabled={loadingModels || !selected.installed}
+                            onClick={() => void handleFetchModels(selected.agentId!)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] hover:bg-accent disabled:opacity-50"
+                          >
+                            {loadingModels ? (
+                              <Loader2 className="size-3 animate-spin" />
+                            ) : (
+                              <RefreshCw className="size-3" />
+                            )}
+                            {t('settings.acp.fetchModels')}
+                          </button>
+                        </div>
+                      </div>
+
+                      {discoveredModels.length > 0 ? (
+                        <div className="max-h-40 space-y-1 overflow-y-auto rounded-xl border bg-muted/15 p-2">
+                          {discoveredModels.map((m) => {
+                            const checked = editAllowedModels.includes(m.modelId);
+                            return (
+                              <label
+                                key={m.modelId}
+                                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-xs hover:bg-accent/60"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => toggleAllowedModel(m.modelId)}
+                                  className="size-3.5 rounded accent-primary"
+                                />
+                                <span className="truncate font-medium">{m.name}</span>
+                                <span className="ml-auto truncate font-mono text-[10px] text-muted-foreground">
+                                  {m.modelId}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      ) : editAllowedModels.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {editAllowedModels.map((id) => (
+                            <span
+                              key={id}
+                              className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 font-mono text-[11px]"
+                            >
+                              {id}
+                              <button
+                                type="button"
+                                onClick={() => toggleAllowedModel(id)}
+                                className="cursor-pointer text-muted-foreground hover:text-foreground"
+                              >
+                                <X className="size-3" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
 
                     <div className="flex justify-end pt-1">

@@ -21,6 +21,7 @@ export interface AcpAgentConfig {
   preset?: string;
   command?: string;
   args?: string[];
+  allowedModels?: string[];
   authScope?: AcpAuthScope;
 }
 
@@ -511,7 +512,15 @@ export class AcpAdapter implements AgentAdapter {
           });
         }
 
-        const targetModel = parseAcpModelSelection(context.requestedModel);
+        const allowedModels = Array.isArray(config.allowedModels)
+          ? config.allowedModels.filter((m): m is string => typeof m === 'string' && m.length > 0)
+          : [];
+        let targetModel = parseAcpModelSelection(context.requestedModel);
+        if (allowedModels.length > 0) {
+          if (!targetModel || !allowedModels.includes(targetModel.modelId)) {
+            targetModel = { modelId: allowedModels[0] };
+          }
+        }
         if (targetModel) {
           try {
             await client.request(

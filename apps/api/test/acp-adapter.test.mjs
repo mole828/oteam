@@ -29,9 +29,11 @@ test('sanitizeAgentConfig validates acp presets, commands, authScope and strips 
   const custom = sanitizeAgentConfig('acp', {
     command: 'qodercn',
     args: ['--acp'],
+    allowedModels: ['dfmodel', 'qmodel_latest', 'dfmodel', '', 42],
   });
   assert.equal(custom.command, 'qodercn');
   assert.deepEqual(custom.args, ['--acp']);
+  assert.deepEqual(custom.allowedModels, ['dfmodel', 'qmodel_latest']);
   assert.equal(hasAllowedAcpConfig(custom), true);
 
   const disallowed = sanitizeAgentConfig('acp', {
