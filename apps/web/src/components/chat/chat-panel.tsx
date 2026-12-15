@@ -11,7 +11,7 @@ import {
   useState, type DragEvent as ReactDragEvent, type ReactElement,
 } from 'react';
 import type {
-  Agent, Conversation, KnowledgeBaseSummary, Message, ModelProviderConfig, SkillSummary, User, Workspace,
+  AcpModelsResponse, Agent, Conversation, KnowledgeBaseSummary, Message, ModelProviderConfig, SkillSummary, User, Workspace,
 } from '@oteam/shared';
 import { OteamLockup } from '@/components/brand/oteam-lockup';
 import { OteamMark } from '@/components/brand/oteam-mark';
@@ -49,7 +49,8 @@ import {
 } from '@/lib/workspace-view';
 import { FilePreviewPanel, type PreviewTarget } from '@/components/chat/file-preview';
 import { extensionOf, tileStyle } from '@/components/chat/changed-files';
-import { ModelPicker, type ModelOptionGroup } from '@/components/chat/model-picker';
+import { AgentModelPicker } from '@/components/chat/agent-model-picker';
+import { type ModelOptionGroup } from '@/components/chat/model-picker';
 import { ToolApprovalCard, type ApprovalRequest } from '@/components/chat/tool-approval';
 import {
   DEFAULT_PERMISSION, FullAccessDialog, PERMISSION_MODES, PERMISSION_STORAGE_KEY, PermissionPicker,
@@ -317,6 +318,8 @@ export function ChatPanel({
   const [input, setInput] = useState('');
   const [providers, setProviders] = useState<ModelProviderConfig[]>([]);
   const [modelKey, setModelKey] = useState('');
+  const [acpModelsByAgent, setAcpModelsByAgent] = useState<Record<string, AcpModelsResponse>>({});
+  const [acpModelByAgent, setAcpModelByAgent] = useState<Record<string, string>>({});
   const [permission, setPermission] = useState<PermissionMode>(DEFAULT_PERMISSION);
   const [fullAccessConfirmOpen, setFullAccessConfirmOpen] = useState(false);
   const [decidedApprovals, setDecidedApprovals] = useState<string[]>([]);
@@ -2250,7 +2253,42 @@ export function ChatPanel({
       .filter((base): base is KnowledgeBaseSummary => base !== undefined);
   }, [knowledgeBases, manualKnowledgeIds]);
 
+  const enabledAgents = useMemo(() => agents.filter((agent) => agent.enabled), [agents]);
   const selectedAgent = agents.find((agent) => agent.id === agentId);
+  const isAcpAgent = selectedAgent?.adapter === 'acp';
+
+  useEffect(() => {
+    if (!selectedAgent || selectedAgent.adapter !== 'acp') return;
+    const targetId = selectedAgent.id;
+    const targetSlug = selectedAgent.slug;
+    if (acpModelsByAgent[targetId]) return;
+    let cancelled = false;
+    void api.acpModels(targetId).then((res) => {
+      if (cancelled) return;
+      setAcpModelsByAgent((prev) => ({ ...prev, [targetId]: res }));
+      const defaultModel =
+        res.models.find((m) => m.modelId === res.currentModelId) ?? res.models[0];
+      if (defaultModel) {
+        const thoughtVal = defaultModel.defaultThoughtLevel ?? defaultModel.thoughtLevels?.[0]?.value;
+        const initialKey =
+          defaultModel.thoughtConfigId && thoughtVal
+            ? `acp:${targetSlug}/${defaultModel.modelId}::${defaultModel.thoughtConfigId}=${thoughtVal}`
+            : `acp:${targetSlug}/${defaultModel.modelId}`;
+        setAcpModelByAgent((prev) =>
+          prev[targetId] ? prev : { ...prev, [targetId]: initialKey },
+        );
+      }
+    }).catch(() => {
+      if (cancelled) return;
+      setAcpModelsByAgent((prev) => ({ ...prev, [targetId]: { models: [] } }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedAgent, acpModelsByAgent]);
+
+  const activeAcpModelKey = selectedAgent ? (acpModelByAgent[selectedAgent.id] ?? '') : '';
+  modelRef.current = isAcpAgent ? activeAcpModelKey : modelKey;
 
   return (
     <div className="min-h-dvh w-full">
@@ -2842,8 +2880,8 @@ export function ChatPanel({
                 />
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-2 pb-1.5 pt-0.5">
-                <div className="flex min-w-0 items-center gap-3">
+              <div className="mt-3 flex flex-nowrap items-center justify-between gap-2 px-2 pb-1.5 pt-0.5">
+                <div className="flex min-w-0 shrink-0 items-center gap-2">
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
@@ -2883,8 +2921,21 @@ export function ChatPanel({
                   />
                 </div>
 
-                <div className="ml-auto flex min-w-0 items-center gap-6">
-                  <ModelPicker groups={modelGroups} value={modelKey} onChange={selectModel} />
+                <div className="ml-auto flex min-w-0 items-center gap-2.5">
+                  <AgentModelPicker
+                    agents={enabledAgents}
+                    agentId={agentId}
+                    onSelectAgent={setAgentId}
+                    piModelGroups={modelGroups}
+                    piModelKey={modelKey}
+                    onSelectPiModel={selectModel}
+                    acpModelsByAgent={acpModelsByAgent}
+                    acpModelByAgent={acpModelByAgent}
+                    onSelectAcpModel={(id, value) =>
+                      setAcpModelByAgent((prev) => ({ ...prev, [id]: value }))
+                    }
+                    disabled={streaming}
+                  />
                   {streaming ? (
                     <button
                       type="button"

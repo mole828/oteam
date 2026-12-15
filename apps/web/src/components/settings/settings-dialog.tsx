@@ -35,12 +35,13 @@ import { Label } from '@/components/ui/label';
 import { api } from '@/lib/api';
 import { useI18n } from '@/i18n';
 import type { Locale } from '@/i18n/messages';
+import { AcpIcon, AcpSection } from './acp-section';
 import { ModelsIcon, ModelsSection } from './models-section';
 import { UsersIcon, UsersSection } from './users-section';
 import { SandboxIcon, SandboxSection } from './sandbox-section';
 import { cn } from '@/lib/utils';
 
-type SettingsTab = 'profile' | 'general' | 'models' | 'users' | 'sandbox';
+type SettingsTab = 'profile' | 'general' | 'acp' | 'models' | 'users' | 'sandbox';
 
 interface SettingsDialogProps {
   open: boolean;
@@ -454,6 +455,7 @@ export function SettingsDialog({
   const generalTabs: TabDef[] = [
     { key: 'profile', label: t('settings.profile'), Icon: UserRound },
     { key: 'general', label: t('settings.general'), Icon: SettingsIcon },
+    { key: 'acp', label: t('settings.acp'), Icon: AcpIcon },
   ];
   const adminTabs: TabDef[] = user?.isAdmin
     ? [
@@ -543,6 +545,8 @@ export function SettingsDialog({
                 <ProfileSection user={user} onUserUpdated={onUserUpdated} />
               ) : tab === 'general' ? (
                 <GeneralSection />
+              ) : tab === 'acp' ? (
+                <AcpSection user={user} />
               ) : tab === 'users' ? (
                 user?.isAdmin && <UsersSection me={user} />
               ) : tab === 'sandbox' ? (

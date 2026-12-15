@@ -4,10 +4,27 @@
  * adapter-specific tuning (e.g. thinkingLevel, CLI command/args).
  */
 import { basename } from 'node:path';
+import {
+  isAcpPresetId,
+  normalizeAcpAuthScope,
+} from './adapters/acp/acp.presets';
 
 const UNSAFE_KEYS = ['cwd', 'agentDir', 'env', 'tools', 'noTools', 'excludeTools'];
 
 const ALLOWED_CLI_COMMANDS = new Set(['codex', 'opencode']);
+
+/**
+ * Valid executable name or absolute path for admin-configured ACP agents:
+ * non-empty, no whitespace or shell metacharacters, no parent traversal.
+ */
+export function isValidAcpCommand(command: unknown): command is string {
+  if (typeof command !== 'string') return false;
+  const trimmed = command.trim();
+  if (!trimmed || trimmed.length > 256) return false;
+  if (/[\s;&|`$<>\\'"\0\r\n]/.test(trimmed)) return false;
+  if (trimmed.includes('..')) return false;
+  return basename(trimmed).length > 0;
+}
 
 export function sanitizeAgentConfig(
   adapter: string,
@@ -27,6 +44,23 @@ export function sanitizeAgentConfig(
     } else {
       delete config.args;
     }
+  } else if (adapter === 'acp') {
+    if (isAcpPresetId(config.preset)) {
+      config.preset = config.preset;
+    } else {
+      delete config.preset;
+    }
+    if (isValidAcpCommand(config.command)) {
+      config.command = config.command.trim();
+    } else {
+      delete config.command;
+    }
+    if (Array.isArray(config.args)) {
+      config.args = config.args.filter((arg): arg is string => typeof arg === 'string');
+    } else {
+      delete config.args;
+    }
+    config.authScope = normalizeAcpAuthScope(config.authScope);
   }
   return config;
 }
@@ -37,4 +71,10 @@ export function hasAllowedCliCommand(config: Record<string, unknown>): boolean {
     typeof config.command === 'string' &&
     ALLOWED_CLI_COMMANDS.has(basename(config.command))
   );
+}
+
+/** True when an ACP agent config carries a known preset or a valid executable command. */
+export function hasAllowedAcpConfig(config: Record<string, unknown>): boolean {
+  if (isAcpPresetId(config.preset)) return true;
+  return isValidAcpCommand(config.command);
 }

@@ -28,6 +28,8 @@ export type MessageKey =
   | 'cli.requiresCommand'
   | 'cli.exitCode'
   | 'cli.commandNotAllowed'
+  | 'acp.commandNotAllowed'
+  | 'acp.notInstalled'
   | 'agent.cliDisabled'
   | 'chat.homeUnavailable'
   | 'chat.workspaceDenied'
@@ -51,6 +53,9 @@ export type MessageKey =
   | 'agent.desc.codex'
   | 'agent.desc.opencode'
   | 'agent.desc.pi'
+  | 'agent.desc.agy'
+  | 'agent.desc.claudeAcp'
+  | 'agent.desc.codexAcp'
   | 'validation.isEmail'
   | 'validation.isString'
   | 'validation.minLength'
@@ -170,6 +175,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'cli.requiresCommand': 'cli adapter requires "command" in config',
     'cli.exitCode': 'agent cli exited with code {code}',
     'cli.commandNotAllowed': 'CLI command not allowed: {command}',
+    'acp.commandNotAllowed': 'ACP command not allowed: {command}',
+    'acp.notInstalled': 'ACP agent "{agent}" is not installed on this host.',
     'agent.cliDisabled':
       'CLI agents are disabled on this deployment (set OTEAM_ALLOW_CLI_AGENTS=1 to enable)',
     'chat.homeUnavailable': 'failed to prepare your user directory: {message}',
@@ -209,6 +216,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agent.desc.codex': 'OpenAI Codex CLI coding agent.',
     'agent.desc.opencode': 'OpenCode CLI coding agent.',
     'agent.desc.pi': 'Pi coding agent via the @earendil-works/pi-coding-agent SDK.',
+    'agent.desc.agy': 'Antigravity CLI coding agent via native ACP (Beta).',
+    'agent.desc.claudeAcp': 'Claude Code subscription agent via ACP bridge (Beta).',
+    'agent.desc.codexAcp': 'OpenAI Codex subscription agent via ACP bridge (Beta).',
     'validation.isEmail': '{property} must be a valid email',
     'validation.isString': '{property} must be a string',
     'validation.minLength': '{property} must be at least {min} characters',
@@ -316,6 +326,8 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'cli.requiresCommand': 'cli 适配器需要在 config 中配置 "command"',
     'cli.exitCode': '智能体 CLI 退出，代码 {code}',
     'cli.commandNotAllowed': '不允许的 CLI 命令：{command}',
+    'acp.commandNotAllowed': '不允许的 ACP 命令：{command}',
+    'acp.notInstalled': '宿主机未安装 ACP 智能体「{agent}」。',
     'agent.cliDisabled': '本部署已禁用 CLI 智能体（设置 OTEAM_ALLOW_CLI_AGENTS=1 可启用）',
     'chat.homeUnavailable': '准备用户目录失败：{message}',
     'chat.workspaceDenied': '会话工作区不在您的用户目录内，无法使用',
@@ -350,6 +362,9 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     'agent.desc.codex': 'OpenAI Codex CLI 编码智能体。',
     'agent.desc.opencode': 'OpenCode CLI 编码智能体。',
     'agent.desc.pi': '通过 @earendil-works/pi-coding-agent SDK 接入的 Pi 编码智能体。',
+    'agent.desc.agy': '通过原生 ACP 接入的 Antigravity CLI 智能体（Beta）。',
+    'agent.desc.claudeAcp': '通过 ACP 桥接接入的 Claude Code 订阅智能体（Beta）。',
+    'agent.desc.codexAcp': '通过 ACP 桥接接入的 OpenAI Codex 订阅智能体（Beta）。',
     'validation.isEmail': '{property}格式不正确',
     'validation.isString': '{property}必须是字符串',
     'validation.minLength': '{property}长度不能少于 {min} 个字符',

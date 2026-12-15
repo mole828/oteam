@@ -2,9 +2,14 @@ import { BadRequestException, Injectable, NotFoundException, OnModuleInit } from
 import { I18nService } from '../i18n/i18n.service';
 import type { MessageKey } from '../i18n/messages';
 import { PrismaService } from '../prisma/prisma.service';
-import { hasAllowedCliCommand, sanitizeAgentConfig } from './agent-config';
+import {
+  hasAllowedAcpConfig,
+  hasAllowedCliCommand,
+  sanitizeAgentConfig,
+} from './agent-config';
+import { ACP_PRESET_LIST } from './adapters/acp/acp.presets';
 import { cliAgentsAllowed } from './adapters/cli.adapter';
-import { CreateAgentDto } from './dto';
+import { CreateAgentDto, UpdateAgentDto } from './dto';
 
 export interface AgentDto {
   id: string;
@@ -52,12 +57,27 @@ const DEFAULT_AGENTS = [
     adapter: 'pi',
     config: { thinkingLevel: 'medium' },
   },
+  ...ACP_PRESET_LIST.map((preset) => ({
+    slug: preset.agentSlug,
+    name: preset.name,
+    description: preset.description,
+    adapter: 'acp',
+    config: {
+      preset: preset.presetId,
+      command: preset.command,
+      args: preset.args,
+      authScope: 'host',
+    },
+  })),
 ];
 
 const AGENT_DESC_KEYS: Record<string, MessageKey> = {
   codex: 'agent.desc.codex',
   opencode: 'agent.desc.opencode',
   pi: 'agent.desc.pi',
+  agy: 'agent.desc.agy',
+  'claude-acp': 'agent.desc.claudeAcp',
+  'codex-acp': 'agent.desc.codexAcp',
 };
 
 @Injectable()
@@ -95,6 +115,15 @@ export class AgentsService implements OnModuleInit {
         );
       }
     }
+    if (dto.adapter === 'acp') {
+      if (!hasAllowedAcpConfig(dto.config ?? {})) {
+        throw new BadRequestException(
+          this.i18n.t('acp.commandNotAllowed', {
+            command: String((dto.config ?? {}).command ?? ''),
+          }),
+        );
+      }
+    }
     const config = sanitizeAgentConfig(dto.adapter, dto.config ?? {});
     const agent = await this.prisma.agent.create({
       data: {
@@ -109,11 +138,59 @@ export class AgentsService implements OnModuleInit {
     return this.toDto(agent);
   }
 
+  async update(id: string, dto: UpdateAgentDto): Promise<AgentDto> {
+    const existing = await this.prisma.agent.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException(this.i18n.t('agent.notFound'));
+
+    let nextConfig = existing.config;
+    if (dto.config !== undefined) {
+      let current: Record<string, unknown> = {};
+      try {
+        current = JSON.parse(existing.config) as Record<string, unknown>;
+      } catch {
+        current = {};
+      }
+      const merged = { ...current, ...dto.config };
+      if (existing.adapter === 'acp' && !hasAllowedAcpConfig(merged)) {
+        throw new BadRequestException(
+          this.i18n.t('acp.commandNotAllowed', {
+            command: String(merged.command ?? ''),
+          }),
+        );
+      }
+      nextConfig = JSON.stringify(sanitizeAgentConfig(existing.adapter, merged));
+    }
+
+    const updated = await this.prisma.agent.update({
+      where: { id },
+      data: {
+        ...(dto.name !== undefined ? { name: dto.name } : {}),
+        ...(dto.description !== undefined ? { description: dto.description } : {}),
+        ...(dto.enabled !== undefined ? { enabled: dto.enabled } : {}),
+        config: nextConfig,
+      },
+    });
+    return this.toDto(updated);
+  }
+
+  async remove(id: string): Promise<{ deleted: boolean }> {
+    const existing = await this.prisma.agent.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException(this.i18n.t('agent.notFound'));
+    const builtInSlugs = new Set(DEFAULT_AGENTS.map((a) => a.slug));
+    if (builtInSlugs.has(existing.slug)) {
+      throw new BadRequestException('Built-in agents cannot be deleted');
+    }
+    await this.prisma.agent.delete({ where: { id } });
+    return { deleted: true };
+  }
+
   async seedDefaults(): Promise<void> {
     await this.prisma.agent.deleteMany({ where: { slug: 'echo' } });
     const cliAllowed = cliAgentsAllowed();
     for (const def of DEFAULT_AGENTS) {
-      const enabled = def.adapter !== 'cli' || cliAllowed;
+      // Built-in ACP presets start disabled so admins explicitly opt in from Settings.
+      const enabled =
+        def.adapter === 'pi' || (def.adapter === 'cli' && cliAllowed);
       const existing = await this.prisma.agent.findUnique({
         where: { slug: def.slug },
       });

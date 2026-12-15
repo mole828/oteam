@@ -121,8 +121,10 @@ export function ModelPicker({ groups, value, onChange }: ModelPickerProps) {
             {groups.map((group) => (
               <div key={group.key} className="pb-1 last:pb-0">
                 <div className="flex items-center gap-1.5 px-2 pb-1 pt-2 text-[11px] leading-[15px] text-[#81858C] dark:text-[#ADB2B8]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={group.logo} alt="" className="size-3.5 shrink-0 rounded-sm object-contain" />
+                  {group.logo ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={group.logo} alt="" className="size-3.5 shrink-0 rounded-sm object-contain" />
+                  ) : null}
                   <span className="truncate">{group.name}</span>
                 </div>
                 {group.models.map((model) => {

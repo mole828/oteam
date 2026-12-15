@@ -7,6 +7,10 @@ const API_PORT = '5081';
  */
 export function browserApiBase(): string {
   if (typeof window !== 'undefined') {
+    // Behind a reverse proxy on standard ports (80/443), route API on the same origin.
+    if (window.location.port === '') {
+      return window.location.origin;
+    }
     const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
     return `${protocol}//${window.location.hostname}:${API_PORT}`;
   }
@@ -16,6 +20,9 @@ export function browserApiBase(): string {
 export function browserWsBase(): string {
   if (typeof window !== 'undefined') {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    if (window.location.port === '') {
+      return `${protocol}//${window.location.host}`;
+    }
     return `${protocol}//${window.location.hostname}:${API_PORT}`;
   }
   return `ws://localhost:${API_PORT}`;

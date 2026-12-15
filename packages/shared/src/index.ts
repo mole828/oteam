@@ -2,7 +2,66 @@
 
 export const API_PREFIX = '/api';
 
-export type AgentAdapterKind = 'cli' | 'http' | 'mcp' | 'pi';
+export type AgentAdapterKind = 'cli' | 'http' | 'mcp' | 'pi' | 'acp';
+
+export type AcpPresetId = 'agy' | 'claude' | 'codex';
+
+export type AcpAuthScope = 'host' | 'user';
+
+export type AcpReadiness = 'ready' | 'unauthenticated' | 'not_installed' | 'unknown';
+
+export interface AcpPresetStatus {
+  presetId: AcpPresetId | null;
+  custom: boolean;
+  agentSlug: string;
+  agentId: string | null;
+  name: string;
+  description: string;
+  command: string;
+  args: string[];
+  enabled: boolean;
+  authScope: AcpAuthScope;
+  installed: boolean;
+  authenticated: boolean;
+  readiness: AcpReadiness;
+  loginCommand: string;
+  installHint: string;
+  detail?: string;
+}
+
+export interface AcpThoughtOption {
+  value: string;
+  name: string;
+}
+
+export interface AcpModelOption {
+  modelId: string;
+  name: string;
+  description?: string;
+  /** ACP config option id for thinking/reasoning level (e.g. `reasoning_effort`, `thought_level`). */
+  thoughtConfigId?: string;
+  /** Available thinking/reasoning levels for this model, when exposed via ACP configOptions. */
+  thoughtLevels?: AcpThoughtOption[];
+  defaultThoughtLevel?: string;
+}
+
+export interface AcpModelsResponse {
+  models: AcpModelOption[];
+  currentModelId?: string;
+}
+
+export interface AcpLoginSession {
+  sessionId: string;
+  presetId: AcpPresetId;
+  status: 'pending' | 'completed' | 'failed' | 'cancelled';
+  authUrl?: string;
+  deviceCode?: string;
+  output: string;
+  command: string;
+  error?: string;
+  startedAt: string;
+  finishedAt?: string;
+}
 
 export interface Agent {
   id: string;

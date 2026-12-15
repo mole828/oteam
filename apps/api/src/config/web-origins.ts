@@ -33,7 +33,7 @@ function isPrivateHostname(hostname: string): boolean {
 export function isAllowedWebOrigin(origin: string | undefined): boolean {
   if (origin === undefined || origin === '') return true;
   const configured = getWebOrigins();
-  if (configured.includes(origin)) return true;
+  if (configured.includes('*') || configured.includes(origin)) return true;
   try {
     const url = new URL(origin);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;

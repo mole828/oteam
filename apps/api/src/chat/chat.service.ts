@@ -228,6 +228,7 @@ export class ChatService {
         history: dto.history ?? [],
         config,
         model,
+        requestedModel: dto.model,
         permission,
         skills: skills.map((skill) => ({ ...skill })),
         knowledge,
